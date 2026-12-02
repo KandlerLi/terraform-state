@@ -24,6 +24,10 @@ locals {
       "home-infra/authelia",
       "home-infra/monitoring",
     ]
+    # ADR 0038: the jobs' setup-token and the claude-jobs Nextcloud app password.
+    claude-code = [
+      "k3s-apps/claude-code",
+    ]
     monitoring = [
       "home-infra/blocky",
       "home-infra/grafana",
