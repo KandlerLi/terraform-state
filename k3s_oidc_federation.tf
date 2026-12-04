@@ -19,6 +19,7 @@ locals {
       "k3s-apps/paperless",
       "k3s-apps/sankey-export",
       "k3s-apps/vaultwarden",
+      "k3s-apps/vikunja",
     ]
     auth = [
       "home-infra/authelia",
