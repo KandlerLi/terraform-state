@@ -14,10 +14,8 @@ locals {
       "home-infra/nextcloud",
       "k3s-apps/bulwark",
       "k3s-apps/eurooffice",
-      "k3s-apps/ghcr-pull-token",
       "k3s-apps/nextcloud",
       "k3s-apps/paperless",
-      "k3s-apps/sankey-export",
       "k3s-apps/vaultwarden",
       "k3s-apps/vikunja",
     ]
