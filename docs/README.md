@@ -51,7 +51,8 @@ terraform apply
 terraform output
 ```
 
-Or `scripts/roll-out.sh plan`/`apply`, which re-exports
+Or `scripts/roll-out.sh plan`/`apply` (extra arguments go to `terraform`,
+e.g. `-replace=...`), which re-exports
 `TF_VAR_repo_infra_local_pgp_key`/`TF_VAR_k3s_bootstrap_local_pgp_key`
 automatically (both required variables with no default, so Terraform
 otherwise prompts for them on every apply in this root, even ones that
@@ -385,10 +386,10 @@ Then, once, decrypt the new access key's secret and store both halves in
 `pass` (`repo-infra/scripts/roll-out.sh` reads from these two entries):
 
 ```bash
-pass insert --force --multiline repo-infra-local/access-key-id <<< "$(terraform output -raw repo_infra_local_access_key_id)"
+pass insert --force --multiline aws/repo-infra-local/access-key-id <<< "$(terraform output -raw repo_infra_local_access_key_id)"
 terraform output -raw repo_infra_local_encrypted_secret_access_key \
   | base64 -d | gpg -d \
-  | pass insert --force --multiline repo-infra-local/secret-access-key
+  | pass insert --force --multiline aws/repo-infra-local/secret-access-key
 ```
 
 Nothing above writes the decrypted secret to a file or this repo — it
@@ -396,11 +397,11 @@ only ever passes through this one pipeline into `pass`.
 
 ### Rotating `repo-infra-local`
 
-No automated reminder yet (tracked in the private task list)
-— a recommended cadence of every 90 days, done by hand:
+Every 90 days; the reminder is `pass:aws/repo-infra-local` in
+[`secrets-manager`](https://github.com/KandlerLi/secrets-manager)'s `rotation-schedule.json`. After `aws login` as root:
 
 ```bash
-terraform apply -replace=aws_iam_access_key.repo_infra_local
+scripts/roll-out.sh apply -replace=aws_iam_access_key.repo_infra_local
 ```
 
 then repeat the `pass insert` pair above — the old key stops working
@@ -429,10 +430,10 @@ terraform apply
 ```
 
 ```bash
-pass insert --force --multiline k3s-bootstrap-local/access-key-id <<< "$(terraform output -raw k3s_bootstrap_local_access_key_id)"
+pass insert --force --multiline aws/k3s-bootstrap-local/access-key-id <<< "$(terraform output -raw k3s_bootstrap_local_access_key_id)"
 terraform output -raw k3s_bootstrap_local_encrypted_secret_access_key \
   | base64 -d | gpg -d \
-  | pass insert --force --multiline k3s-bootstrap-local/secret-access-key
+  | pass insert --force --multiline aws/k3s-bootstrap-local/secret-access-key
 ```
 
 ### Rotating `k3s-bootstrap-local`
@@ -440,7 +441,7 @@ terraform output -raw k3s_bootstrap_local_encrypted_secret_access_key \
 Same procedure and cadence as `repo-infra-local` above:
 
 ```bash
-terraform apply -replace=aws_iam_access_key.k3s_bootstrap_local
+scripts/roll-out.sh apply -replace=aws_iam_access_key.k3s_bootstrap_local
 ```
 
 then repeat the `pass insert` pair above.
@@ -468,10 +469,10 @@ terraform apply
 ```
 
 ```bash
-pass insert --force --multiline home-infra-local/access-key-id <<< "$(terraform output -raw home_infra_local_access_key_id)"
+pass insert --force --multiline aws/home-infra-local/access-key-id <<< "$(terraform output -raw home_infra_local_access_key_id)"
 terraform output -raw home_infra_local_encrypted_secret_access_key \
   | base64 -d | gpg -d \
-  | pass insert --force --multiline home-infra-local/secret-access-key
+  | pass insert --force --multiline aws/home-infra-local/secret-access-key
 ```
 
 Then, before running `site.yml`, export the two standard AWS SDK
@@ -481,8 +482,8 @@ environment variables from `pass` (matching how `repo-infra`'s/
 by hand, or add one):
 
 ```bash
-export AWS_ACCESS_KEY_ID="$(pass show home-infra-local/access-key-id)"
-export AWS_SECRET_ACCESS_KEY="$(pass show home-infra-local/secret-access-key)"
+export AWS_ACCESS_KEY_ID="$(pass show aws/home-infra-local/access-key-id)"
+export AWS_SECRET_ACCESS_KEY="$(pass show aws/home-infra-local/secret-access-key)"
 ```
 
 ### Rotating `home-infra-local`
@@ -490,7 +491,7 @@ export AWS_SECRET_ACCESS_KEY="$(pass show home-infra-local/secret-access-key)"
 Same procedure and cadence as `repo-infra-local` above:
 
 ```bash
-terraform apply -replace=aws_iam_access_key.home_infra_local
+scripts/roll-out.sh apply -replace=aws_iam_access_key.home_infra_local
 ```
 
 then repeat the `pass insert` pair above.
