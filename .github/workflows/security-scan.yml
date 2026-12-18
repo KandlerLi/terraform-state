@@ -10,13 +10,13 @@ on:
 
 jobs:
   trivy-config:
-    uses: KandlerLi/gha-common/.github/workflows/trivy-config.yml@v2.1.1
+    uses: KandlerLi/gha-common/.github/workflows/trivy-config.yml@v2.1.2
     with:
       runs_on: '["ubuntu-latest"]'
     permissions:
       contents: read
 
   gitleaks:
-    uses: KandlerLi/gha-common/.github/workflows/gitleaks.yml@v2.1.1
+    uses: KandlerLi/gha-common/.github/workflows/gitleaks.yml@v2.1.2
     permissions:
       contents: read
