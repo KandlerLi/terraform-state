@@ -188,9 +188,9 @@ with trivy AWS-0132 suppressed (decided 2026-10-26, see
 previously managed only by hand, carrying `AdministratorAccess`) under
 Terraform, and attaches a policy scoped to exactly what running
 `repo-infra` locally needs — the shared state bucket's `repo-infra/*`
-prefix (plus `fritzbox/*`: `KandlerLi/fritzbox` is applied only
-interactively as `julian` from the LAN, so it gets no identity of its own,
-unlike the scripted `repo-infra-local`/`k3s-bootstrap-local`), the GitHub
+prefix (plus `fritzbox/*` and `stalwart-config/*`: `KandlerLi/fritzbox` and
+`KandlerLi/stalwart-config` are applied only interactively as `julian` from
+the LAN, so they get no identity of their own, unlike the scripted `repo-infra-local`/`k3s-bootstrap-local`), the GitHub
 Actions OIDC provider, and IAM role/policy management
 restricted to the `*-github-actions`/`*-github-plan` naming convention
 `repo-infra`'s `modules/repo` uses. See

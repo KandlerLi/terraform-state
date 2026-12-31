@@ -92,7 +92,7 @@ resource "aws_iam_policy" "julian_terraform_operator" {
         Resource = local.state_bucket_arn
         Condition = {
           StringLike = {
-            "s3:prefix" = ["repo-infra/*", "fritzbox/*"]
+            "s3:prefix" = ["repo-infra/*", "fritzbox/*", "stalwart-config/*"]
           }
         }
       },
@@ -100,7 +100,7 @@ resource "aws_iam_policy" "julian_terraform_operator" {
         Sid      = "ReadWriteOperatorState"
         Effect   = "Allow"
         Action   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
-        Resource = ["${local.state_bucket_arn}/repo-infra/*", "${local.state_bucket_arn}/fritzbox/*"]
+        Resource = ["${local.state_bucket_arn}/repo-infra/*", "${local.state_bucket_arn}/fritzbox/*", "${local.state_bucket_arn}/stalwart-config/*"]
       },
       {
         Sid    = "ManageGitHubOidcProvider"
