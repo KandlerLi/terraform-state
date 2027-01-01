@@ -4,6 +4,7 @@ data "aws_caller_identity" "current" {}
 
 locals {
   state_bucket_arn = aws_s3_bucket.terraform_state.arn
+  secret_prefixes  = ["home-infra", "k3s-apps", "dyndns", "fritzbox", "renovate"]
 }
 
 resource "aws_iam_user" "julian" {
@@ -92,15 +93,20 @@ resource "aws_iam_policy" "julian_terraform_operator" {
         Resource = local.state_bucket_arn
         Condition = {
           StringLike = {
-            "s3:prefix" = ["repo-infra/*", "fritzbox/*", "stalwart-config/*"]
+            "s3:prefix" = ["repo-infra/*", "fritzbox/*", "stalwart-config/*", "secrets-manager/*"]
           }
         }
       },
       {
-        Sid      = "ReadWriteOperatorState"
-        Effect   = "Allow"
-        Action   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
-        Resource = ["${local.state_bucket_arn}/repo-infra/*", "${local.state_bucket_arn}/fritzbox/*", "${local.state_bucket_arn}/stalwart-config/*"]
+        Sid    = "ReadWriteOperatorState"
+        Effect = "Allow"
+        Action = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+        Resource = [
+          "${local.state_bucket_arn}/repo-infra/*",
+          "${local.state_bucket_arn}/fritzbox/*",
+          "${local.state_bucket_arn}/stalwart-config/*",
+          "${local.state_bucket_arn}/secrets-manager/*",
+        ]
       },
       {
         Sid    = "ManageGitHubOidcProvider"
@@ -166,6 +172,33 @@ resource "aws_iam_policy" "julian_terraform_operator" {
           "arn:aws:secretsmanager:${var.aws_region}:${data.aws_caller_identity.current.account_id}:secret:home-infra/argocd-*",
           "arn:aws:secretsmanager:${var.aws_region}:${data.aws_caller_identity.current.account_id}:secret:renovate/github-app-*",
         ]
+      },
+      {
+        # secrets-manager's local plan refreshes every container: metadata only, no values.
+        Sid    = "RefreshSecretContainers"
+        Effect = "Allow"
+        Action = ["secretsmanager:DescribeSecret", "secretsmanager:GetResourcePolicy"]
+        Resource = [
+          for prefix in local.secret_prefixes :
+          "arn:aws:secretsmanager:${var.aws_region}:${data.aws_caller_identity.current.account_id}:secret:${prefix}/*"
+        ]
+      },
+      {
+        # ADR 0044. No ssm:DeleteParameter: a deleted parameter can't be restored.
+        Sid    = "ManageSecretParameters"
+        Effect = "Allow"
+        Action = ["ssm:GetParameter", "ssm:PutParameter", "ssm:ListTagsForResource"]
+        Resource = [
+          for prefix in local.secret_prefixes :
+          "arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter/${prefix}/*"
+        ]
+      },
+      {
+        # Parameter metadata for a plan; no resource-level scoping.
+        Sid      = "DescribeParameters"
+        Effect   = "Allow"
+        Action   = "ssm:DescribeParameters"
+        Resource = "*"
       },
     ]
   })

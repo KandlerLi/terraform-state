@@ -198,6 +198,35 @@ resource "aws_iam_role" "k3s_eso" {
   }
 }
 
+# Groups moved to Parameter Store (ADR 0044): one parameter per value below the group's path.
+locals {
+  k3s_eso_parameter_groups = {
+    apps = ["k3s-apps/bulwark"]
+  }
+}
+
+resource "aws_iam_role_policy" "k3s_eso_parameters" {
+  for_each = local.k3s_eso_parameter_groups
+
+  name = "read-parameters"
+  role = aws_iam_role.k3s_eso[each.key].id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "ReadNamespaceParameters"
+        Effect = "Allow"
+        Action = "ssm:GetParameter"
+        Resource = [
+          for group in each.value :
+          "arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter/${group}/*"
+        ]
+      },
+    ]
+  })
+}
+
 resource "aws_iam_role_policy" "k3s_eso" {
   for_each = local.k3s_eso_secret_groups
 

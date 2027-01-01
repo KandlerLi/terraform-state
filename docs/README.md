@@ -213,7 +213,9 @@ inline user policies (managed policies allow 6144). Its
 `aws login` as `julian` failed at token exchange once `AdministratorAccess`
 was detached. The Secrets Manager statement includes `PutSecretValue`,
 since `julian` rotates the values, and uses wildcard ARNs because the
-containers live in `secrets-manager`.
+containers live in `secrets-manager`. `julian` also applies `secrets-manager`
+locally (ADR 0044), so the policy covers that root's state, which holds no
+values, and creating and writing parameters, but not deleting them.
 
 ### First apply: importing `julian`
 
@@ -572,6 +574,9 @@ It lives here because it defines who may assume AWS identities.
   `system:serviceaccount:<namespace>:external-secrets` with audience
   `sts.amazonaws.com` and may only `GetSecretValue` the groups listed in
   `local.k3s_eso_secret_groups`, the ones that namespace's Pods consume.
+  Groups that moved to Parameter Store
+  ([ADR 0044](https://github.com/KandlerLi/home-infra-docs/blob/main/docs/adr/0044-secrets-in-ssm-parameter-store.md))
+  are in `local.k3s_eso_parameter_groups` instead; a group is in both while it moves.
   Adding a group to a namespace is a change here, applied by root.
 - **JWKS.** `k3s-oidc/jwks.json` is the cluster's public service-account key,
   from `kubectl get --raw /openid/v1/jwks`. It only changes if k3s'
